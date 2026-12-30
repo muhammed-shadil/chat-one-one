@@ -38,6 +38,7 @@ Map<Object?, Object?> _data() {
       {
         'id': kChatId,
         'names': {'p1': 'Asha', 'p2': 'Ravi'},
+        'countries': {'p1': 'India'},
         'photoCount': 5,
       },
     ],
@@ -117,6 +118,13 @@ void main() {
       expect(tried, ['guess', _password]);
       expect(find.text('Photos'), findsOneWidget);
       expect(find.text('5 photos'), findsOneWidget);
+    });
+
+    testWidgets('shows the country each person uses the website from', (tester) async {
+      await open(tester);
+      expect(find.textContaining('India'), findsNothing);
+      await unlock(tester, _password);
+      expect(find.text('Asha: India  ·  Ravi: country not known yet'), findsOneWidget);
     });
 
     testWidgets('lists every kind of photo, and filters by kind and person', (tester) async {

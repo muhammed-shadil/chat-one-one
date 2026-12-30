@@ -15,8 +15,20 @@ each with its own website, chat history and admin page.
 | Admin password (secret) | `ADMIN_PASSWORD` | `ADMIN_PASSWORD_2` |
 | Admin functions | `adminPhotos`, `adminPhoto` | `adminPhotos2`, `adminPhoto2` |
 | Chat ID (`lib/config.dart`) | `kFirstChatId` | `kSecondChatId` |
-| Build with | nothing extra (the default, also for the APK) | `--dart-define=CHAT=2` |
+| Build with | nothing extra (the default) | `--dart-define=CHAT=2` |
 | Web build folder | `build/web` | `build/web-chat2` |
+| Android app | "Chat One One", `com.example.chat_one_one` | "Chat One One 2", `com.example.chat_one_one.chat2` |
+
+The two Android apps have different package names, so both can be installed
+on the same phone, and installing one never replaces the other. Each is
+registered in Firebase as its own app (`android/app/google-services.json` has
+both), so notifications work in both. To build the second chat's APK:
+
+```sh
+flutter build apk --release --dart-define=CHAT=2
+# output: build/app/outputs/flutter-apk/app-release.apk (the same path as the
+# first chat's, so copy it somewhere first, e.g. releases/chat-one-one-2.apk)
+```
 
 They share one Firebase project, but never each other's data:
 
@@ -181,6 +193,17 @@ Filter by kind and by person. Click a photo to see it full screen with when it
 was sent, opened or deleted, its caption, size and Storage path; swipe or use
 the arrow keys to go through them, and Esc to close.
 
+The top of the page also shows the **country** each person uses the website
+from. When the chat opens in a browser (never in the phone apps), the
+`recordCountry` Cloud Function looks up the request's IP address in a list
+bundled with the functions (`functions/country.js`), so there is no permission
+prompt and no other service is asked. Only the first country found is saved, in
+`chats/<chat ID>/countries/<p1|p2>`: no IP address and no later countries. The
+apps can't read it. A VPN gives the VPN's country; to record it again, delete
+that document in the Firebase console and have the person open the website.
+Includes GeoLite2 data created by [MaxMind](https://www.maxmind.com); update it
+with `npm install geoip-country@latest` in `functions/`.
+
 Opening this page never opens the chat: nobody shows as online, nothing is
 marked seen, and view once photos stay unopened.
 
@@ -269,6 +292,7 @@ lib/
                               links, swipe to reply, header with presence
 functions/index.js            archive + push notifications + admin page
 functions/admin.js            what the admin page lists, and its signed links
+functions/country.js          a website visitor's country, from the IP address
 functions/chats.js            the two chats: IDs, websites, which admin page sees what
 functions/notification.js     what a notification says
 firestore.rules, storage.rules

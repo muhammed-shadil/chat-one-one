@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import '../config.dart';
 import '../models/message.dart';
 import '../services/chat_service.dart';
+import '../services/country.dart';
 import '../services/identity.dart';
 import '../services/push.dart';
 import '../services/voice_player.dart';
@@ -94,6 +95,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           onError: (_) {}));
     _goOnline();
     if (!kUseEmulators) Push.register(widget.me);
+    Country.record(widget.me);
   }
 
   @override

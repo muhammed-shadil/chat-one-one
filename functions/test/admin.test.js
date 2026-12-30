@@ -131,7 +131,7 @@ test('every photo is listed with where it is now, newest first', () => {
   assert.equal(orphan.fileName, 'orphan.jpg');
   assert.equal(orphan.size, 800);
 
-  assert.deepEqual(chatList, [{ id: 'c', names: { p1: 'Asha', p2: 'Ravi' }, photoCount: 7 }]);
+  assert.deepEqual(chatList, [{ id: 'c', names: { p1: 'Asha', p2: 'Ravi' }, countries: {}, photoCount: 7 }]);
 });
 
 test('an archive entry whose move failed points at the file where it still is', () => {
@@ -164,5 +164,5 @@ test('photos in Storage under another chat ID are listed with that chat', () => 
   const { chats, photos } = buildPhotoList([], files, link);
   assert.equal(photos[0].chatId, 'old');
   assert.equal(photos[0].messageId, 'm1');
-  assert.deepEqual(chats, [{ id: 'old', names: {}, photoCount: 1 }]);
+  assert.deepEqual(chats, [{ id: 'old', names: {}, countries: {}, photoCount: 1 }]);
 });

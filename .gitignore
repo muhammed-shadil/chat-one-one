@@ -49,3 +49,6 @@ app.*.map.json
 
 # Private notes with passwords (never commit)
 *.private.md
+
+# Built app files (they contain the chat ID; never commit or share)
+/releases/

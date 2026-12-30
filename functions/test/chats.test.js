@@ -35,6 +35,20 @@ test('the chat IDs match the app and the security rules', () => {
   }
 });
 
+test("the second chat's Android app matches its Firebase registration", () => {
+  const services = JSON.parse(read('android/app/google-services.json'));
+  const appIdOf = (pkg) =>
+    services.client.find((c) => c.client_info.android_client_info.package_name === pkg)
+      ?.client_info.mobilesdk_app_id;
+  const first = appIdOf('com.example.chat_one_one');
+  const second = appIdOf('com.example.chat_one_one.chat2');
+  assert.ok(first && second && first !== second);
+  assert.match(read('lib/config.dart'), new RegExp(`kSecondChatAndroidAppId = '${second}'`));
+  assert.match(read('lib/firebase_options.dart'), new RegExp(`appId: '${first}'`));
+  const gradle = read('android/app/build.gradle.kts');
+  assert.match(gradle, /"com\.example\.chat_one_one\.chat2" else "com\.example\.chat_one_one"/);
+});
+
 test("each chat's notifications open its own website", () => {
   assert.equal(siteFor(FIRST_CHAT.id), FIRST_CHAT.site);
   assert.equal(siteFor(SECOND_CHAT.id), SECOND_CHAT.site);

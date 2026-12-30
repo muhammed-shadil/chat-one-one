@@ -93,10 +93,19 @@ class AdminPhoto {
 
 /// A chat ID found in the database, with the names its two people chose.
 class AdminChat {
-  const AdminChat({required this.id, this.names = const {}, this.photoCount = 0});
+  const AdminChat({
+    required this.id,
+    this.names = const {},
+    this.countries = const {},
+    this.photoCount = 0,
+  });
 
   final String id;
   final Map<String, String> names;
+
+  /// The country each person first used the website from, by p1 / p2.
+  /// Someone who has only used the phone app isn't in it.
+  final Map<String, String> countries;
   final int photoCount;
 
   /// The chat the app uses (as opposed to one left over from an old ID).
@@ -104,10 +113,8 @@ class AdminChat {
 
   factory AdminChat.fromMap(Map<String, dynamic> d) => AdminChat(
         id: d['id'] as String,
-        names: {
-          for (final e in _map(d['names']).entries)
-            if (e.value is String) e.key: e.value as String,
-        },
+        names: _strings(d['names']),
+        countries: _strings(d['countries']),
         photoCount: (d['photoCount'] as num?)?.toInt() ?? 0,
       );
 }
@@ -157,6 +164,11 @@ class AdminPhotoList {
 
 Map<String, dynamic> _map(Object? value) =>
     value is Map ? value.map((k, v) => MapEntry(k.toString(), v)) : const {};
+
+Map<String, String> _strings(Object? value) => {
+      for (final e in _map(value).entries)
+        if (e.value is String) e.key: e.value as String,
+    };
 
 DateTime? _time(Object? ms) =>
     ms is num ? DateTime.fromMillisecondsSinceEpoch(ms.toInt()) : null;

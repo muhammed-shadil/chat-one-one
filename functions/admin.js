@@ -77,7 +77,8 @@ const millis = (timestamp) =>
 // Builds what the admin page shows.
 //
 //   chats  [{ id, members: { p1: {name}, … }, messages: [{ id, data }],
-//            archived: [{ id, data }] }]   from chats/{id}/messages and /deleted
+//            archived: [{ id, data }], countries: { p1: 'India', … } }]
+//          from chats/{id}/messages, /deleted, /members and /countries
 //   files  [{ path, size, contentType, timeCreated }]   everything in Storage under chats/
 //   link   (path) => signed URL for one stored file
 //
@@ -170,12 +171,18 @@ function buildPhotoList(chats, files, link) {
   // Every chat with members or photos, with the names the two people chose.
   const chatIds = new Set([...chats.map((c) => c.id), ...photos.map((p) => p.chatId)]);
   const membersOf = new Map(chats.map((c) => [c.id, c.members]));
+  const countriesOf = new Map(chats.map((c) => [c.id, c.countries]));
   const chatList = [...chatIds].map((id) => {
     const names = {};
     for (const [person, member] of Object.entries(membersOf.get(id) ?? {})) {
       if (typeof member?.name === 'string' && member.name) names[person] = member.name;
     }
-    return { id, names, photoCount: photos.filter((p) => p.chatId === id).length };
+    return {
+      id,
+      names,
+      countries: countriesOf.get(id) ?? {},
+      photoCount: photos.filter((p) => p.chatId === id).length,
+    };
   });
 
   return { chats: chatList, photos };

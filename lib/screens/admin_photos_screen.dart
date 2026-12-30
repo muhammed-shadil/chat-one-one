@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../config.dart';
 import '../models/admin_photo.dart';
 import '../services/admin_service.dart';
 import '../utils/format.dart';
@@ -167,6 +168,7 @@ class _AdminPhotosScreenState extends State<AdminPhotosScreen> {
       ),
       body: CustomScrollView(
         slivers: [
+          SliverToBoxAdapter(child: _buildCountries(list)),
           SliverToBoxAdapter(child: _buildFilters(list)),
           if (shown.isEmpty)
             SliverFillRemaining(
@@ -256,6 +258,36 @@ class _AdminPhotosScreenState extends State<AdminPhotosScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Which country each person uses the website from.
+  Widget _buildCountries(AdminPhotoList list) {
+    final current = list.chats.where((c) => c.isCurrent);
+    final countries =
+        current.isEmpty ? const <String, String>{} : current.first.countries;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Tooltip(
+        message: 'From the IP address of their first visit to the website. '
+            'A VPN can make it wrong.',
+        child: Row(
+          children: [
+            Icon(Icons.public, size: 18, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                [
+                  for (final p in const [kPerson1, kPerson2])
+                    '${list.nameOf(kChatId, p)}: ${countries[p] ?? 'country not known yet'}',
+                ].join('  ·  '),
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          ],
         ),
       ),
     );

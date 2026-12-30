@@ -27,6 +27,12 @@ const String kChatId = _isSecondChat ? kSecondChatId : kFirstChatId;
 const String kFirstChatId = 'rhxd7yqwcq6xant5r6k5nzvx';
 const String kSecondChatId = '4drjzcca8t69rrduir7z2hnk';
 
+/// The second chat's Android app is its own app in Firebase, with its own
+/// package name (`com.example.chat_one_one.chat2`, set in
+/// android/app/build.gradle.kts) and this app ID. The first chat's Android
+/// app keeps the one in lib/firebase_options.dart.
+const String kSecondChatAndroidAppId = '1:413042106712:android:b0d6df5974015e3cec052d';
+
 /// The Cloud Function behind this chat's admin page (`functions/index.js`).
 /// Each chat has its own, locked by its own password, listing only its photos.
 const String kAdminPhotosFunction = _isSecondChat ? 'adminPhotos2' : 'adminPhotos';

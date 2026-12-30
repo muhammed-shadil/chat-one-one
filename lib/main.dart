@@ -23,7 +23,7 @@ Future<void> main() async {
   // On the website, real paths like /admin/photos instead of /#/admin/photos.
   // Does nothing in the phone apps.
   usePathUrlStrategy();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await Firebase.initializeApp(options: _firebaseOptions());
   if (kUseEmulators) {
     FirebaseFirestore.instance.useFirestoreEmulator('127.0.0.1', 8080);
     await FirebaseStorage.instance.useStorageEmulator('127.0.0.1', 9199);
@@ -38,6 +38,17 @@ Future<void> main() async {
   }
   final me = await Identity.load();
   runApp(ChatApp(me: me, themeSettings: themeSettings));
+}
+
+/// The Firebase settings for this platform. The second chat's Android app is
+/// registered in Firebase as its own app, so it uses its own app ID (the
+/// same one google-services.json gives it).
+FirebaseOptions _firebaseOptions() {
+  final options = DefaultFirebaseOptions.currentPlatform;
+  if (kChat == '2' && !kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    return options.copyWith(appId: kSecondChatAndroidAppId);
+  }
+  return options;
 }
 
 class ChatApp extends StatelessWidget {

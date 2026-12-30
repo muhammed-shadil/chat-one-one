@@ -20,6 +20,9 @@
 //      first chat:   adminPhotos,  adminPhoto    ADMIN_PASSWORD
 //      second chat:  adminPhotos2, adminPhoto2   ADMIN_PASSWORD_2
 //
+// 4. The country each person uses the website from, for the admin page
+//    (recordCountry, see country.js).
+//
 // The two chats share the archive and notification functions: those work on
 // whichever chat a message is in (the {chatId} in the path).
 
@@ -46,6 +49,7 @@ const {
   photoLink,
   buildPhotoList,
 } = require('./admin');
+const { visitorIp, countryOfIp, countryPath, countryName } = require('./country');
 const { ADMIN_SCOPES, siteFor, scopeIncludesPath } = require('./chats');
 
 // Same region as the Firestore database (see firebase.json).
@@ -141,6 +145,25 @@ exports.notifyNewMessage = onDocumentCreated(MESSAGE, async (event) => {
   logger.info(`Notified ${recipientId}: ${result.successCount} sent, ${dead.length} stale`);
 });
 
+// ---------------------------------------------------------------- country
+
+// Called by the website (not the phone apps) when the chat opens. Keeps the
+// first country found for each person and nothing else: no IP address, no
+// time, and no later countries, so it can't be used to follow anyone.
+exports.recordCountry = onCall(async (request) => {
+  const path = countryPath(request.data?.chatId, request.data?.personId);
+  if (!path) throw new HttpsError('invalid-argument', 'Unknown chat or person.');
+  const country = countryOfIp(visitorIp(request.rawRequest));
+  if (!country) return null;
+  try {
+    // Fails if there is one already.
+    await getFirestore().doc(path).create({ country });
+  } catch (e) {
+    if (e.code !== 6) throw e; // 6: already exists
+  }
+  return null;
+});
+
 // ------------------------------------------------------------- admin page
 
 // One chat's admin page: [listPhotos] lists its photos given the password,
@@ -173,15 +196,19 @@ function adminPage({ label, secret, scope, photoFunction }) {
     const photoTypes = ['image', 'file'];
     const chats = await Promise.all(
       chatRefs.map(async (chat) => {
-        const [messages, archived, members] = await Promise.all([
+        const [messages, archived, members, countries] = await Promise.all([
           chat.collection('messages').where('type', 'in', photoTypes).get(),
           chat.collection('deleted').where('type', 'in', photoTypes).get(),
           chat.collection('members').get(),
+          chat.collection('countries').get(),
         ]);
         const entries = (snap) => snap.docs.map((d) => ({ id: d.id, data: d.data() }));
         return {
           id: chat.id,
           members: Object.fromEntries(members.docs.map((d) => [d.id, { name: d.get('name') }])),
+          countries: Object.fromEntries(
+            countries.docs.map((d) => [d.id, countryName(d.get('country'))]).filter(([, name]) => name),
+          ),
           messages: entries(messages),
           archived: entries(archived),
         };

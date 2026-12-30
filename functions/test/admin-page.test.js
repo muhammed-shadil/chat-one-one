@@ -91,6 +91,7 @@ test('the right password lists every photo of the chat, archived ones included',
   assert.deepEqual(chats.find((c) => c.id === CHAT), {
     id: CHAT,
     names: { p1: 'Asha', p2: 'Ravi' },
+    countries: {},
     photoCount: 6,
   });
 
