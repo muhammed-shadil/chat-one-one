@@ -52,10 +52,10 @@ class _AdminPhotosScreenState extends State<AdminPhotosScreen> {
     await _load(password);
   }
 
-  Future<void> _load(String password) async {
+  Future<void> _load(String password, {String? resetCountryOf}) async {
     setState(() => _loading = true);
     try {
-      final list = await widget.loadPhotos(password);
+      final list = await widget.loadPhotos(password, resetCountryOf: resetCountryOf);
       if (!mounted) return;
       setState(() {
         _password = password;
@@ -263,6 +263,31 @@ class _AdminPhotosScreenState extends State<AdminPhotosScreen> {
     );
   }
 
+  Future<void> _resetCountry(String personId, String name) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Reset country for $name?'),
+        content: const Text(
+            'The saved country is removed. It is recorded again the next time '
+            'they open or return to the chat on the website.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Reset country'),
+          ),
+        ],
+      ),
+    );
+    final password = _password;
+    if (confirmed != true || !mounted || password == null) return;
+    await _load(password, resetCountryOf: personId);
+  }
+
   /// Which country each person uses the website from.
   Widget _buildCountries(AdminPhotoList list) {
     final current = list.chats.where((c) => c.isCurrent);
@@ -274,19 +299,24 @@ class _AdminPhotosScreenState extends State<AdminPhotosScreen> {
       child: Tooltip(
         message: 'From the IP address of their first visit to the website. '
             'A VPN can make it wrong.',
-        child: Row(
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
           children: [
             Icon(Icons.public, size: 18, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                [
-                  for (final p in const [kPerson1, kPerson2])
-                    '${list.nameOf(kChatId, p)}: ${countries[p] ?? 'country not known yet'}',
-                ].join('  ·  '),
+            for (final p in const [kPerson1, kPerson2]) ...[
+              Text(
+                '${list.nameOf(kChatId, p)}: ${countries[p] ?? 'country not known yet'}',
                 style: theme.textTheme.bodyMedium,
               ),
-            ),
+              if (countries[p] != null)
+                TextButton(
+                  onPressed: _loading
+                      ? null
+                      : () => _resetCountry(p, list.nameOf(kChatId, p)),
+                  child: const Text('Reset'),
+                ),
+            ],
           ],
         ),
       ),

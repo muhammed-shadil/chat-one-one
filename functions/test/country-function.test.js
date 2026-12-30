@@ -58,7 +58,29 @@ test('the first known country is kept, without the address, and shown to the adm
   assert.deepEqual((await saved('p1')).data(), { country: 'IN' });
 
   const list = await call('adminPhotos2', { password: readLocalSecrets().ADMIN_PASSWORD_2 });
-  assert.deepEqual(list.body.result.chats.find((c) => c.id === chatId).countries, { p1: 'India' });
+  assert.deepEqual(list.body.result.chats.find((c) => c.id === chatId).countries.p1, 'India');
+});
+
+test('the admin can reset a country, and the next visit records it again', async () => {
+  const { ADMIN_PASSWORD: first, ADMIN_PASSWORD_2: second } = readLocalSecrets();
+  const visit = (ip) => call('recordCountry', { chatId, personId: 'p2' }, ip);
+  const reset = (fn, password, personId = 'p2') =>
+    call(fn, { password, resetCountry: { chatId, personId } });
+  await visit('49.36.0.1');
+
+  // Not without the password, from the other chat's page, or for anyone else.
+  assert.equal((await reset('adminPhotos2', 'wrong password!!')).status, 403);
+  assert.equal((await reset('adminPhotos', first)).status, 400);
+  assert.equal((await reset('adminPhotos2', second, 'p3')).status, 400);
+  assert.deepEqual((await saved('p2')).data(), { country: 'IN' });
+
+  const { status, body } = await reset('adminPhotos2', second);
+  assert.equal(status, 200);
+  assert.equal(body.result.chats.find((c) => c.id === chatId).countries.p2, undefined);
+  assert.equal((await saved('p2')).exists, false);
+
+  await visit('8.8.8.8');
+  assert.deepEqual((await saved('p2')).data(), { country: 'US' });
 });
 
 test('unknown chats and people are refused', async () => {

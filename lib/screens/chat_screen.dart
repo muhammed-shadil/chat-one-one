@@ -164,6 +164,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _visible = true;
         _goOnline();
         _chat.markSeen(_messages);
+        Country.record(widget.me);
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:

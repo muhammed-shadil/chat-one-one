@@ -149,7 +149,7 @@ exports.notifyNewMessage = onDocumentCreated(MESSAGE, async (event) => {
 
 // Called by the website (not the phone apps) when the chat opens. Keeps the
 // first country found for each person and nothing else: no IP address, no
-// time, and no later countries, so it can't be used to follow anyone.
+// time, and no later countries, unless the admin page resets it.
 exports.recordCountry = onCall(async (request) => {
   const path = countryPath(request.data?.chatId, request.data?.personId);
   if (!path) throw new HttpsError('invalid-argument', 'Unknown chat or person.');
@@ -185,6 +185,16 @@ function adminPage({ label, secret, scope, photoFunction }) {
     }
 
     const db = getFirestore();
+    // The Reset button next to a person's country: forget it, so their next
+    // visit to the website records it again. Only for this page's own chat.
+    const reset = request.data?.resetCountry;
+    if (reset) {
+      const path = scope.includes(reset.chatId) ? countryPath(reset.chatId, reset.personId) : null;
+      if (!path) throw new HttpsError('invalid-argument', 'Unknown chat or person.');
+      await db.doc(path).delete();
+      logger.info(`Admin page (${label}): reset the country of ${reset.personId}`);
+    }
+
     const [allChatRefs, [allFiles]] = await Promise.all([
       // Includes chats that only have subcollections and no document of their own.
       db.collection('chats').listDocuments(),

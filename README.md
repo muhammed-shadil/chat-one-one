@@ -199,8 +199,9 @@ from. When the chat opens in a browser (never in the phone apps), the
 bundled with the functions (`functions/country.js`), so there is no permission
 prompt and no other service is asked. Only the first country found is saved, in
 `chats/<chat ID>/countries/<p1|p2>`: no IP address and no later countries. The
-apps can't read it. A VPN gives the VPN's country; to record it again, delete
-that document in the Firebase console and have the person open the website.
+apps can't read it. A VPN gives the VPN's country. **Reset** next to a
+country forgets it; it is recorded again when that person next opens the chat
+on the website or returns to its tab (checked at most every 10 minutes).
 Includes GeoLite2 data created by [MaxMind](https://www.maxmind.com); update it
 with `npm install geoip-country@latest` in `functions/`.
 

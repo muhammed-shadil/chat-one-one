@@ -84,17 +84,24 @@ void main() {
 
   group('admin photos page', () {
     late List<String> tried;
+    late List<String> resets;
 
-    Future<AdminPhotoList> load(String password) async {
+    Future<AdminPhotoList> load(String password, {String? resetCountryOf}) async {
       tried.add(password);
       if (password != _password) {
         throw const AdminException('Wrong password.', wrongPassword: true);
       }
-      return AdminPhotoList.fromData(_data());
+      if (resetCountryOf != null) resets.add(resetCountryOf);
+      final data = _data();
+      if (resets.contains('p1')) {
+        ((data['chats'] as List).first as Map)['countries'] = <Object?, Object?>{};
+      }
+      return AdminPhotoList.fromData(data);
     }
 
     Future<void> open(WidgetTester tester) async {
       tried = [];
+      resets = [];
       await tester.binding.setSurfaceSize(const Size(1000, 1400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(MaterialApp(home: AdminPhotosScreen(loadPhotos: load)));
@@ -124,7 +131,29 @@ void main() {
       await open(tester);
       expect(find.textContaining('India'), findsNothing);
       await unlock(tester, _password);
-      expect(find.text('Asha: India  ·  Ravi: country not known yet'), findsOneWidget);
+      expect(find.text('Asha: India'), findsOneWidget);
+      expect(find.text('Ravi: country not known yet'), findsOneWidget);
+    });
+
+    testWidgets('Reset forgets a country, after asking', (tester) async {
+      await open(tester);
+      await unlock(tester, _password);
+
+      // Only a known country can be reset.
+      await tester.tap(find.text('Reset'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(resets, isEmpty);
+      expect(find.text('Asha: India'), findsOneWidget);
+
+      await tester.tap(find.text('Reset'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reset country'));
+      await tester.pumpAndSettle();
+      expect(resets, ['p1']);
+      expect(find.text('Asha: country not known yet'), findsOneWidget);
+      expect(find.text('Reset'), findsNothing);
     });
 
     testWidgets('lists every kind of photo, and filters by kind and person', (tester) async {

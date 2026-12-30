@@ -3,8 +3,11 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../config.dart';
 import '../models/admin_photo.dart';
 
-/// Loads the admin page's photos, given the admin password.
-typedef PhotoLoader = Future<AdminPhotoList> Function(String password);
+/// Loads the admin page's photos, given the admin password. With
+/// [resetCountryOf] (p1 or p2), first forgets that person's country, so their
+/// next visit to the website records it again.
+typedef PhotoLoader = Future<AdminPhotoList> Function(String password,
+    {String? resetCountryOf});
 
 /// A reason the photos couldn't be loaded, worded for the admin page.
 class AdminException implements Exception {
@@ -28,11 +31,15 @@ class AdminService {
 
   final FirebaseFunctions _functions;
 
-  Future<AdminPhotoList> listPhotos(String password) async {
+  Future<AdminPhotoList> listPhotos(String password, {String? resetCountryOf}) async {
     try {
       final result = await _functions
           .httpsCallable(kAdminPhotosFunction)
-          .call<Object?>({'password': password});
+          .call<Object?>({
+        'password': password,
+        if (resetCountryOf != null)
+          'resetCountry': {'chatId': kChatId, 'personId': resetCountryOf},
+      });
       return AdminPhotoList.fromData(result.data);
     } on FirebaseFunctionsException catch (e) {
       throw switch (e.code) {
